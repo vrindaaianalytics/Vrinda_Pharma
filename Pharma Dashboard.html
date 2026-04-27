@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vrinda Pharma ✚ Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--blue:#1E40AF;--blue-mid:#3B82F6;--blue-light:#93C5FD;--blue-bg:rgba(30,64,175,0.06);
+--teal:#0D9488;--teal-light:#14B8A6;--teal-bg:rgba(13,148,136,0.08);
+--green:#059669;--green-bg:rgba(5,150,105,0.08);
+--red:#DC2626;--red-bg:rgba(220,38,38,0.07);
+--yellow:#D97706;--yellow-bg:rgba(217,119,6,0.07);
+--orange:#EA580C;--orange-bg:rgba(234,88,12,0.07);
+--dark:#111827;--gray:#6B7280;--gray-light:#9CA3AF;
+--bg:#F0F4F8;--white:#FFFFFF;--border:#E2E8F0;
+--shadow:0 1px 3px rgba(0,0,0,0.06);--shadow-lg:0 8px 24px rgba(0,0,0,0.1);
+--radius:12px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--dark);display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:240px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;box-shadow:var(--shadow)}
+.sidebar-brand{padding:24px 20px;border-bottom:2px solid var(--blue)}
+.sidebar-brand h1{font-family:'Playfair Display',serif;font-size:22px;color:var(--blue);line-height:1.2;letter-spacing:-.5px}
+.sidebar-brand .medical{font-size:18px;color:var(--teal);display:block;margin-top:2px;letter-spacing:1px}
+.sidebar-brand .sub{font-size:10px;color:var(--gray-light);text-transform:uppercase;letter-spacing:2px;margin-top:6px;display:block}
+.sidebar-nav{flex:1;padding:20px 12px}
+.nav-label{font-size:10px;color:var(--gray-light);text-transform:uppercase;letter-spacing:1.5px;padding:12px 12px 8px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray);transition:all .25s;margin-bottom:4px;position:relative}
+.nav-item:hover{background:var(--blue-bg);color:var(--blue)}
+.nav-item.active{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(30,64,175,0.3)}
+.nav-item .icon{font-size:18px;width:24px;text-align:center}
+.nav-item .badge-nav{position:absolute;right:12px;background:var(--red);color:#fff;font-size:9px;padding:2px 7px;border-radius:10px;font-weight:700}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);font-size:10px;color:var(--gray-light);text-align:center;line-height:1.5}
+
+/* MAIN AREA */
+.main-area{margin-left:240px;flex:1;min-height:100vh}
+
+/* TOP BAR */
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow)}
+.topbar-left{display:flex;align-items:center;gap:20px}
+.page-title{font-size:18px;font-weight:700;color:var(--dark)}
+.topbar-filters{display:flex;gap:8px;align-items:center}
+.fpill{padding:6px 16px;border:1px solid var(--border);background:var(--white);color:var(--gray);font-size:11px;font-weight:700;border-radius:6px;cursor:pointer;transition:all .2s;font-family:inherit;letter-spacing:.3px}
+.fpill.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.fpill:hover:not(.active){border-color:var(--blue);color:var(--blue)}
+.fselect{padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-weight:600;color:var(--dark);background:var(--white);cursor:pointer;font-family:inherit}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.live-badge{display:flex;align-items:center;gap:6px;padding:5px 14px;background:var(--green-bg);border:1px solid var(--green);border-radius:6px;font-size:11px;font-weight:700;color:var(--green)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.refresh{padding:6px 14px;background:var(--blue);color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .2s}
+.refresh:hover{background:#1a3691}
+.update-txt{font-size:10px;color:var(--gray-light)}
+
+/* CONTENT */
+.content{padding:28px 32px}
+.page{display:none}.page.active{display:block}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px}
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;transition:all .3s}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.c-blue::after{background:var(--blue)}.kpi.c-teal::after{background:var(--teal)}.kpi.c-green::after{background:var(--green)}.kpi.c-red::after{background:var(--red)}.kpi.c-yellow::after{background:var(--yellow)}.kpi.c-orange::after{background:var(--orange)}
+.kpi:hover{border-color:var(--blue);box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.kpi-icon{font-size:22px;margin-bottom:8px}
+.kpi-label{font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:5px}
+.kpi-val{font-size:26px;font-weight:700;color:var(--dark);margin-bottom:4px}
+.kpi-change{font-size:11px;font-weight:700}.up{color:var(--green)}.dn{color:var(--red)}.neutral{color:var(--gray)}
+.kpi-sub{font-size:9px;color:var(--gray-light);margin-top:3px}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;transition:all .3s}
+.card:hover{box-shadow:var(--shadow-lg)}
+.card-title{font-size:14px;font-weight:700;color:var(--dark);margin-bottom:18px;display:flex;align-items:center;gap:8px;letter-spacing:-.2px}
+.card-title .ic{font-size:16px}
+.chart-box{position:relative;height:320px}
+.chart-box-sm{position:relative;height:260px}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:24px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+
+/* TABLES */
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--bg)}
+th{padding:12px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;border-bottom:2px solid var(--border);cursor:pointer;white-space:nowrap}
+th:hover{color:var(--blue)}
+td{padding:11px 10px;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap}
+tr:hover td{background:var(--blue-bg)}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:9px;font-weight:700}
+.tag-g{background:var(--green-bg);color:var(--green)}.tag-r{background:var(--red-bg);color:var(--red)}.tag-y{background:var(--yellow-bg);color:var(--yellow)}.tag-o{background:var(--orange-bg);color:var(--orange)}.tag-b{background:var(--blue-bg);color:var(--blue)}
+
+/* INVENTORY MATRIX */
+.inv-matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.inv-cell{border-radius:10px;padding:16px;position:relative;overflow:hidden;transition:all .3s;cursor:default;border:1px solid transparent}
+.inv-cell:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.inv-cell.critical{background:linear-gradient(135deg,#FEE2E2,#FECACA);border-color:#FECACA}
+.inv-cell.low{background:linear-gradient(135deg,#FEF3C7,#FDE68A);border-color:#FDE68A}
+.inv-cell.good{background:linear-gradient(135deg,#D1FAE5,#A7F3D0);border-color:#A7F3D0}
+.inv-cell .inv-name{font-size:12px;font-weight:700;color:var(--dark);margin-bottom:6px}
+.inv-cell .inv-status{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.inv-cell.critical .inv-status{color:var(--red)}.inv-cell.low .inv-status{color:var(--yellow)}.inv-cell.good .inv-status{color:var(--green)}
+.inv-cell .inv-row{display:flex;justify-content:space-between;font-size:11px;color:var(--gray);margin-bottom:3px}
+.inv-cell .inv-row strong{color:var(--dark)}
+.inv-bar{height:4px;border-radius:2px;background:#e5e7eb;margin-top:8px;overflow:hidden}
+.inv-bar-fill{height:100%;border-radius:2px;transition:width .5s}
+.inv-cell.critical .inv-bar-fill{background:var(--red)}.inv-cell.low .inv-bar-fill{background:var(--yellow)}.inv-cell.good .inv-bar-fill{background:var(--green)}
+
+/* EXPIRY URGENCY */
+.expiry-track{margin-bottom:24px}
+.expiry-item{display:flex;align-items:center;gap:16px;padding:14px 20px;border-radius:10px;margin-bottom:10px;transition:all .25s;border-left:4px solid transparent}
+.expiry-item:hover{transform:translateX(4px)}
+.expiry-item.exp-danger{background:var(--red-bg);border-left-color:var(--red)}
+.expiry-item.exp-warn{background:var(--orange-bg);border-left-color:var(--orange)}
+.expiry-item.exp-caution{background:var(--yellow-bg);border-left-color:var(--yellow)}
+.expiry-item.exp-ok{background:var(--green-bg);border-left-color:var(--green)}
+.exp-days{font-size:22px;font-weight:700;min-width:50px;text-align:center}
+.expiry-item.exp-danger .exp-days{color:var(--red)}.expiry-item.exp-warn .exp-days{color:var(--orange)}.expiry-item.exp-caution .exp-days{color:var(--yellow)}.expiry-item.exp-ok .exp-days{color:var(--green)}
+.exp-info{flex:1}
+.exp-name{font-size:13px;font-weight:700;color:var(--dark)}
+.exp-detail{font-size:11px;color:var(--gray);margin-top:2px}
+.exp-tag{padding:4px 12px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.exp-danger .exp-tag{background:var(--red);color:#fff}.exp-warn .exp-tag{background:var(--orange);color:#fff}.exp-caution .exp-tag{background:var(--yellow);color:#fff}.exp-ok .exp-tag{background:var(--green);color:#fff}
+
+/* RESPONSIVE */
+@media(max-width:1200px){.g2,.g3{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.sidebar{display:none}.main-area{margin-left:0}.topbar{flex-wrap:wrap;height:auto;padding:12px 16px;gap:8px}.content{padding:16px}.kpi-row{grid-template-columns:1fr 1fr}.g4{grid-template-columns:1fr}.inv-matrix{grid-template-columns:1fr 1fr}}
+
+/* ANIMATION */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.kpi,.card,.mini,.inv-cell{animation:fadeUp .45s ease both}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand" style="text-align:center;padding:20px 20px 18px">
+    <h1 style="font-family:'Playfair Display',serif;font-size:22px;color:var(--blue);letter-spacing:-.5px;line-height:1.1">Vrinda Pharma</h1>
+    <span style="display:block;font-size:34px;color:var(--teal);line-height:1;margin-top:8px;font-weight:700">✚</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Dashboard</div>
+    <div class="nav-item active" onclick="goPage('sales')"><span class="icon">📊</span>Sales & Revenue</div>
+    <div class="nav-item" onclick="goPage('inventory')"><span class="icon">🏥</span>Inventory & Stock<span class="badge-nav">2</span></div>
+    <div class="nav-item" onclick="goPage('customers')"><span class="icon">👥</span>Customers & Performance</div>
+    <div class="nav-label" style="margin-top:16px">Quick Links</div>
+    <div class="nav-item" onclick="goPage('sales')"><span class="icon">💊</span>Medicine Analysis</div>
+    <div class="nav-item" onclick="goPage('inventory')"><span class="icon">⏰</span>Expiry Tracker</div>
+  </nav>
+  <div class="sidebar-footer">Powered by<br><strong style="color:var(--blue)">VRINDA AI Analytics</strong><br>vrindaai.com</div>
+</aside>
+
+<!-- MAIN AREA -->
+<div class="main-area">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="page-title" id="pageTitle">📊 Sales & Revenue</span>
+      <div class="topbar-filters" id="monthFilters">
+        <button class="fpill active" data-v="all" onclick="setView('all')">All</button>
+        <button class="fpill" data-v="jan" onclick="setView('jan')">Jan</button>
+        <button class="fpill" data-v="feb" onclick="setView('feb')">Feb</button>
+        <button class="fpill" data-v="mar" onclick="setView('mar')">Mar</button>
+        <button class="fpill" data-v="apr" onclick="setView('apr')">Apr</button>
+        <button class="fpill" data-v="may" onclick="setView('may')">May</button>
+      </div>
+      <div id="weekFilters" style="display:none;align-items:center;gap:6px">
+        <span style="font-size:10px;font-weight:700;color:var(--gray-light);text-transform:uppercase;letter-spacing:.8px;padding:0 4px">Week:</span>
+        <button class="fpill" data-w="w1" onclick="setWeek('w1')">W1</button>
+        <button class="fpill" data-w="w2" onclick="setWeek('w2')">W2</button>
+        <button class="fpill" data-w="w3" onclick="setWeek('w3')">W3</button>
+        <button class="fpill" data-w="w4" onclick="setWeek('w4')">W4</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge"><div class="live-dot"></div>Live</div>
+      <div class="update-txt" id="updateTxt">Updated just now</div>
+      <button class="refresh" onclick="doRefresh()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 1: SALES & REVENUE ==================== -->
+  <div class="content">
+  <div class="page active" id="pageSales">
+
+    <div class="kpi-row" id="salesKpis"></div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">📈</span>Daily Sales Trend — Jan to May 2026</div>
+      <div class="chart-box"><canvas id="chSalesTrend"></canvas></div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title"><span class="ic">🏷️</span>Sales by Category</div>
+        <div class="chart-box-sm"><canvas id="chCatPie"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="ic">📦</span>Monthly Category Breakdown</div>
+        <div class="chart-box-sm"><canvas id="chCatBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title"><span class="ic">💎</span>Profit Margin by Medicine</div>
+        <div style="position:relative;height:420px"><canvas id="chMargin"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="ic">📊</span>Monthly Profit vs Sales Trend</div>
+        <div class="chart-box"><canvas id="chProfitTrend"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">💊</span>Top Medicines Performance</div>
+      <div class="tbl"><table>
+        <thead><tr><th>Medicine</th><th>Category</th><th>Qty Sold</th><th>Price</th><th>Discount</th><th>Revenue</th><th>Profit</th><th>Margin</th><th>Rating</th></tr></thead>
+        <tbody id="tblMedicine"></tbody>
+      </table></div>
+    </div>
+
+  </div>
+
+  <!-- ==================== PAGE 2: INVENTORY & STOCK ==================== -->
+  <div class="page" id="pageInventory">
+
+    <div class="kpi-row" id="invKpis"></div>
+
+    <!-- REORDER CHECKLIST -->
+    <div class="card" id="reorderCard">
+      <div class="card-title" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <span><span class="ic">🛒</span>Reorder Checklist — Select & Share</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button onclick="selectAllLow()" style="padding:6px 14px;border:1px solid var(--blue);background:var(--blue-bg);color:var(--blue);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">☑ Select All Critical</button>
+          <button onclick="clearAll()" style="padding:6px 14px;border:1px solid var(--border);background:var(--white);color:var(--gray);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">✕ Clear</button>
+          <button onclick="shareWhatsApp()" style="padding:6px 16px;background:#25D366;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.136.564 4.14 1.544 5.875L0 24l6.335-1.52A11.944 11.944 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.794 9.794 0 01-5.002-1.372l-.359-.214-3.721.893.936-3.617-.234-.372A9.79 9.79 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+            WhatsApp
+          </button>
+          <button onclick="shareEmail()" style="padding:6px 16px;background:var(--blue);color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px">
+            ✉ Email
+          </button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--gray);margin:-8px 0 16px;padding:10px 14px;background:var(--blue-bg);border-radius:8px">
+        ✅ Tick medicines you need to reorder. Then hit <strong>WhatsApp</strong> or <strong>Email</strong> to send the list instantly.
+        <span id="selectedCount" style="float:right;font-weight:700;color:var(--blue)">0 selected</span>
+      </div>
+      <div id="reorderList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">🚨</span>Expiry Urgency Tracker — Medicines Approaching Expiry</div>
+      <div class="expiry-track" id="expiryTrack"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">🏥</span>Inventory Matrix — Stock Health Overview</div>
+      <div class="inv-matrix" id="invMatrix"></div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title"><span class="ic">📊</span>Inventory Health Distribution</div>
+        <div class="chart-box-sm"><canvas id="chInvDonut"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="ic">📋</span>Stock Levels — Days Remaining</div>
+        <div style="position:relative;height:400px"><canvas id="chStockBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">⚠️</span>Stock-out History — Monthly Impact</div>
+      <div class="chart-box-sm"><canvas id="chStockoutTrend"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- ==================== PAGE 3: CUSTOMERS & PERFORMANCE ==================== -->
+  <div class="page" id="pageCustomers">
+
+    <div class="kpi-row" id="custKpis"></div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title"><span class="ic">🔄</span>Customer Loyalty — Repeat Rate</div>
+        <div class="chart-box-sm"><canvas id="chRepeatGauge"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="ic">👥</span>New vs Repeat Customers</div>
+        <div class="chart-box-sm"><canvas id="chNewRepeat"></canvas></div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title"><span class="ic">💳</span>Payment Method Split</div>
+        <div class="chart-box-sm"><canvas id="chPayPie"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="ic">⏰</span>Customer Traffic — Peak Hours</div>
+        <div class="chart-box-sm"><canvas id="chPeakHrs"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">📋</span>Monthly Performance Comparison</div>
+      <div class="tbl"><table>
+        <thead><tr><th onclick="sortTbl(0)">Month ↕</th><th onclick="sortTbl(1)">Sales ↕</th><th onclick="sortTbl(2)">Profit ↕</th><th onclick="sortTbl(3)">Bills ↕</th><th onclick="sortTbl(4)">Customers ↕</th><th onclick="sortTbl(5)">Repeat % ↕</th><th onclick="sortTbl(6)">Stock-outs ↕</th><th onclick="sortTbl(7)">Waste % ↕</th><th>Trend</th></tr></thead>
+        <tbody id="tblMonthly"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="ic">👨‍💼</span>Staff Performance</div>
+      <div class="tbl"><table>
+        <thead><tr><th>Staff</th><th>Role</th><th>Days Worked</th><th>Avg Sales/Day</th><th>Avg Bills/Day</th><th>Avg Bill Value</th><th>Strength</th><th>Rating</th></tr></thead>
+        <tbody id="tblStaff"></tbody>
+      </table></div>
+    </div>
+
+  </div>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const MD=[
+  {m:'January',s:1623500,p:876700,b:6270,cu:638,rp:89.5,so:47,ls:12400,w:1960,wp:0.46,nc:140,ca:609100,di:1014400,cr:15200},
+  {m:'February',s:1386300,p:747000,b:5346,cu:549,rp:89.1,so:42,ls:10500,w:2250,wp:0.57,nc:105,ca:516800,di:869500,cr:12400},
+  {m:'March',s:1498700,p:809000,b:5785,cu:597,rp:89.3,so:48,ls:11200,w:2520,wp:0.63,nc:127,ca:559200,di:939500,cr:13800},
+  {m:'April',s:1512200,p:816000,b:5823,cu:612,rp:89.2,so:39,ls:9100,w:2095,wp:0.42,nc:135,ca:566000,di:946200,cr:14600},
+  {m:'May',s:1589200,p:858000,b:6106,cu:649,rp:89.5,so:32,ls:7600,w:1630,wp:0.33,nc:148,ca:593300,di:995900,cr:15800}
+];
+const ML=['January','February','March','April','May'];
+const MS=['Jan','Feb','Mar','Apr','May'];
+const catLabels=['Antibiotics','Pain Relief','Vitamins','Digestive','Cough/Cold','Infant & Cosmetics'];
+const catMonthly=[[398000,275000,195000,178000,320000,157500],[305000,242000,167000,195000,245000,132300],[268000,278000,298000,210000,198000,146700],[215000,310000,385000,185000,165000,152200],[178000,335000,425000,168000,195000,188200]];
+const catColors=['#1E40AF','#3B82F6','#0D9488','#14B8A6','#6366F1','#8B5CF6'];
+
+const meds=[
+  {n:'Vitamin B12 Inj',c:'Vitamins',q:837,pr:120,d:0,rev:100440,pf:83700,mg:83.3},
+  {n:'Sunscreen SPF50',c:'Cosmetics',q:178,pr:320,d:0,rev:56960,pf:39800,mg:69.9},
+  {n:'Aspirin 75mg',c:'Pain Relief',q:4007,pr:18,d:18,rev:59184,pf:39756,mg:67.2},
+  {n:'Ibuprofen 400mg',c:'Pain Relief',q:4283,pr:22,d:18,rev:77269,pf:51534,mg:66.7},
+  {n:'Azithromycin 500mg',c:'Antibiotics',q:880,pr:220,d:18,rev:158732,pf:105856,mg:66.7},
+  {n:'Vitamin C 500mg',c:'Vitamins',q:1591,pr:28,d:18,rev:36529,pf:24097,mg:65.9},
+  {n:'Cetirizine 10mg',c:'Allergy',q:4365,pr:45,d:18,rev:161121,pf:101325,mg:62.9},
+  {n:'Calcium + D tabs',c:'Vitamins',q:2152,pr:180,d:18,rev:317676,pf:199334,mg:62.8},
+  {n:'Infant Milk Powder',c:'Infant Care',q:525,pr:450,d:0,rev:236250,pf:144990,mg:61.4},
+  {n:'Ambroxol Syrup',c:'Cough/Cold',q:1148,pr:95,d:18,rev:89438,pf:52238,mg:58.4},
+  {n:'Multivitamin tabs',c:'Vitamins',q:2861,pr:85,d:18,rev:199469,pf:107693,mg:54.0},
+  {n:'Amoxicillin 250mg',c:'Antibiotics',q:3461,pr:85,d:18,rev:243536,pf:131510,mg:54.0},
+  {n:'Omeprazole 20mg',c:'Digestive',q:2929,pr:65,d:18,rev:156106,pf:82983,mg:53.2},
+  {n:'Cephalexin 500mg',c:'Antibiotics',q:2064,pr:120,d:18,rev:203096,pf:104997,mg:51.7},
+  {n:'Paracetamol 500mg',c:'Pain Relief',q:7791,pr:12,d:18,rev:76685,pf:39238,mg:51.2}
+];
+
+const inv=[
+  {n:'Amoxicillin 250mg',st:45,ro:80,dy:2.1,stat:'critical',exp:'2026-09-15'},
+  {n:'Ambroxol Syrup',st:34,ro:60,dy:5.7,stat:'critical',exp:'2026-11-30'},
+  {n:'Paracetamol 500mg',st:125,ro:150,dy:2.8,stat:'low',exp:'2026-12-30'},
+  {n:'Cetirizine 10mg',st:89,ro:120,dy:3.2,stat:'low',exp:'2026-11-15'},
+  {n:'Cephalexin 500mg',st:78,ro:100,dy:5.6,stat:'low',exp:'2026-10-20'},
+  {n:'Calcium + D tabs',st:156,ro:180,dy:8.9,stat:'low',exp:'2026-12-15'},
+  {n:'Azithromycin 500mg',st:34,ro:50,dy:12.4,stat:'low',exp:'2026-10-08'},
+  {n:'Iron Folic Acid',st:145,ro:160,dy:11.6,stat:'low',exp:'2027-07-25'},
+  {n:'Multivitamin tabs',st:267,ro:300,dy:13.5,stat:'good',exp:'2027-08-20'},
+  {n:'Omeprazole 20mg',st:156,ro:180,dy:12.4,stat:'good',exp:'2027-01-10'},
+  {n:'Ibuprofen 400mg',st:245,ro:200,dy:10.1,stat:'good',exp:'2027-02-25'},
+  {n:'Aspirin 75mg',st:189,ro:150,dy:10.2,stat:'good',exp:'2027-03-15'},
+  {n:'Vitamin C 500mg',st:145,ro:120,dy:8.1,stat:'good',exp:'2027-11-30'},
+  {n:'Vitamin B12 Inj',st:67,ro:80,dy:15.8,stat:'good',exp:'2028-01-20'},
+  {n:'Sunscreen SPF50',st:45,ro:40,dy:12.4,stat:'good',exp:'2027-06-30'}
+];
+
+const peakH=[{h:'8-9',v:18},{h:'9-10',v:28},{h:'10-11',v:35},{h:'11-12',v:22},{h:'12-1',v:15},{h:'1-2',v:25},{h:'2-3',v:48},{h:'3-4',v:45},{h:'4-5',v:30},{h:'5-6',v:35},{h:'6-7',v:40},{h:'7-8',v:28}];
+
+const staff=[
+  {n:'Staff A (Rahul)',role:'Senior Pharmacist',days:150,avgS:18200,avgB:71,avgBV:256,str:'Antibiotics, Injectables, Rapport',rate:9.2},
+  {n:'Staff B (Priya)',role:'Senior Pharmacist',days:150,avgS:17900,avgB:69,avgBV:259,str:'Pain relief, Upselling',rate:9.0},
+  {n:'Staff C (Amit)',role:'Junior Pharmacist',days:150,avgS:15400,avgB:60,avgBV:257,str:'General sales, Service',rate:7.8},
+  {n:'Staff D (Neha)',role:'Junior (Trainee)',days:120,avgS:14200,avgB:54,avgBV:263,str:'Good potential, Learning',rate:7.2}
+];
+
+// Generate daily
+function genDaily(){const d=[];let dt=new Date(2026,0,1);for(let i=0;i<151;i++){const m=dt.getMonth();const base=[52000,49500,49000,50500,52000][m];const v=Math.sin(i*.3)*2500+Math.cos(i*.7)*1500+(Math.random()-.5)*3000;const s=Math.round(base+v);const b=Math.round(s/260);d.push({dt:new Date(dt),lbl:dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}),mo:m,s,b,ca:Math.round(s*.374),di:s-Math.round(s*.374),nc:Math.round(14+Math.random()*14),rc:Math.round(160+Math.random()*35),so:Math.round(Math.random()*4)});dt.setDate(dt.getDate()+1);}return d;}
+const daily=genDaily();
+
+// State
+let curView='all';let curWeek='';let CI={};
+function fm(v){return'₹'+v.toLocaleString('en-IN')}
+function fs(v){if(v>=10000000)return'₹'+(v/10000000).toFixed(2)+'Cr';if(v>=100000)return'₹'+(v/100000).toFixed(1)+'L';if(v>=1000)return'₹'+(v/1000).toFixed(1)+'K';return'₹'+v}
+function nu(v){return v.toLocaleString('en-IN')}
+
+// Get week offset within a month (0-based)
+function getWeekOfMonth(date){return Math.min(Math.floor((date.getDate()-1)/7),3);}
+
+function gFM(){
+  const mi={'all':null,'jan':0,'feb':1,'mar':2,'apr':3,'may':4}[curView];
+  if(curWeek&&mi!==null){
+    // For week filter: scale monthly data proportionally (week ~ 25% of month)
+    const m=MD[mi];const ratio=0.25;
+    return [{...m,s:Math.round(m.s*ratio),p:Math.round(m.p*ratio),b:Math.round(m.b*ratio),cu:Math.round(m.cu*ratio),nc:Math.round(m.nc*ratio),ca:Math.round(m.ca*ratio),di:Math.round(m.di*ratio),cr:Math.round(m.cr*ratio),ls:Math.round(m.ls*ratio),w:Math.round(m.w*ratio),so:Math.round(m.so/4)}];
+  }
+  return mi===null?MD:[MD[mi]];
+}
+
+function gFD(){
+  const mi={'all':null,'jan':0,'feb':1,'mar':2,'apr':3,'may':4}[curView];
+  let d=mi===null?daily:daily.filter(x=>x.mo===mi);
+  if(curWeek&&mi!==null){
+    const wn={'w1':0,'w2':1,'w3':2,'w4':3}[curWeek];
+    d=d.filter(x=>getWeekOfMonth(x.dt)===wn);
+  }
+  return d;
+}
+
+// NAV
+function goPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  const titles={sales:'📊 Sales & Revenue',inventory:'🏥 Inventory & Stock',customers:'👥 Customers & Performance'};
+  document.getElementById('page'+p.charAt(0).toUpperCase()+p.slice(1)).classList.add('active');
+  document.getElementById('pageTitle').textContent=titles[p];
+  document.querySelectorAll('.nav-item')[{sales:0,inventory:1,customers:2}[p]].classList.add('active');
+  setTimeout(()=>updateAll(),50);
+}
+
+function setView(v){
+  curView=v;curWeek='';
+  document.querySelectorAll('#monthFilters .fpill').forEach(x=>x.classList.remove('active'));
+  document.querySelector(`#monthFilters .fpill[data-v="${v}"]`).classList.add('active');
+  // Show week filter only when a specific month is selected
+  const wf=document.getElementById('weekFilters');
+  if(v==='all'){wf.style.display='none';}else{wf.style.display='flex';document.querySelectorAll('#weekFilters .fpill').forEach(x=>x.classList.remove('active'));}
+  updateAll();
+}
+
+function setWeek(w){
+  if(curWeek===w){curWeek='';document.querySelectorAll('#weekFilters .fpill').forEach(x=>x.classList.remove('active'));}
+  else{curWeek=w;document.querySelectorAll('#weekFilters .fpill').forEach(x=>x.classList.remove('active'));document.querySelector(`#weekFilters .fpill[data-w="${w}"]`).classList.add('active');}
+  updateAll();
+}
+
+function doRefresh(){document.getElementById('updateTxt').textContent='Refreshing...';setTimeout(()=>{updateAll();document.getElementById('updateTxt').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});},500);}
+
+function updateAll(){renderSalesKpis();renderSalesTrend();renderCatPie();renderCatBar();renderMargin();renderProfitTrend();renderMedTbl();renderInvKpis();renderReorderList();renderExpiryTrack();renderInvMatrix();renderInvDonut();renderStockBar();renderStockoutTrend();renderCustKpis();renderRepeatGauge();renderNewRepeat();renderPayPie();renderPeakHrs();renderMonthlyTbl();renderStaffTbl();}
+
+// ============ PAGE 1: SALES KPIs ============
+function renderSalesKpis(){
+  const f=gFM();const ts=f.reduce((a,b)=>a+b.s,0);const tp=f.reduce((a,b)=>a+b.p,0);const tb=f.reduce((a,b)=>a+b.b,0);
+  const avgM=(tp/ts*100).toFixed(1);const avgB=Math.round(ts/tb);
+  document.getElementById('salesKpis').innerHTML=`
+    <div class="kpi c-blue"><div class="kpi-icon">💰</div><div class="kpi-label">Total Revenue</div><div class="kpi-val">${fs(ts)}</div><div class="kpi-change up">↑ ${nu(tb)} bills</div><div class="kpi-sub">${f.length}-month period</div></div>
+    <div class="kpi c-green"><div class="kpi-icon">📈</div><div class="kpi-label">Total Profit</div><div class="kpi-val">${fs(tp)}</div><div class="kpi-change up">↑ ${avgM}% avg margin</div><div class="kpi-sub">After 18% discount</div></div>
+    <div class="kpi c-teal"><div class="kpi-icon">🧾</div><div class="kpi-label">Avg Bill Value</div><div class="kpi-val">₹${avgB}</div><div class="kpi-change neutral">Stable</div><div class="kpi-sub">Per transaction</div></div>
+    <div class="kpi c-blue"><div class="kpi-icon">📊</div><div class="kpi-label">Daily Average</div><div class="kpi-val">${fs(Math.round(ts/(f.length===1?30:151)))}</div><div class="kpi-change up">↑ Steady</div><div class="kpi-sub">Sales/day</div></div>`;
+}
+
+// SALES TREND
+function renderSalesTrend(){if(CI.st)CI.st.destroy();const d=gFD();CI.st=new Chart(document.getElementById('chSalesTrend'),{type:'line',data:{labels:d.map(x=>x.lbl),datasets:[{label:'Sales',data:d.map(x=>x.s),borderColor:'#1E40AF',backgroundColor:'rgba(30,64,175,0.08)',tension:.4,fill:true,pointRadius:d.length>40?0:3,pointBackgroundColor:'#1E40AF',pointBorderColor:'#fff',pointBorderWidth:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false},tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8,callbacks:{label:c=>'Sales: '+fm(c.raw)}}},scales:{y:{ticks:{callback:v=>fs(v),color:'#9CA3AF',font:{size:11,weight:'600'}},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},x:{ticks:{color:'#9CA3AF',font:{size:10},maxTicksLimit:d.length>40?12:30},grid:{display:false},border:{display:false}}}}});}
+
+// CAT PIE
+function renderCatPie(){if(CI.cp)CI.cp.destroy();const f=gFM();const tots=catLabels.map((_,i)=>f.reduce((a,m)=>{const mi=MD.indexOf(m);return a+(catMonthly[mi]?catMonthly[mi][i]:0)},0));CI.cp=new Chart(document.getElementById('chCatPie'),{type:'doughnut',data:{labels:catLabels,datasets:[{data:tots,backgroundColor:catColors,borderWidth:3,borderColor:'#fff',hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{padding:14,usePointStyle:true,pointStyle:'rectRounded',font:{size:11,weight:'600'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8,callbacks:{label:c=>{const t=tots.reduce((a,b)=>a+b,0);return c.label+': '+fs(c.raw)+' ('+(c.raw/t*100).toFixed(1)+'%)';}}}}}});}
+
+// CAT BAR
+function renderCatBar(){if(CI.cb)CI.cb.destroy();const f=gFM();const ds=catLabels.map((l,i)=>({label:l,data:f.map(m=>{const mi=MD.indexOf(m);return catMonthly[mi]?catMonthly[mi][i]:0;}),backgroundColor:catColors[i],borderRadius:4,borderSkipped:false}));CI.cb=new Chart(document.getElementById('chCatBar'),{type:'bar',data:{labels:f.map(m=>m.m.substring(0,3)),datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true,pointStyle:'rectRounded',font:{size:10,weight:'600'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8,callbacks:{label:c=>c.dataset.label+': '+fs(c.raw)}}},scales:{x:{stacked:true,grid:{display:false},border:{display:false},ticks:{font:{size:11,weight:'700'},color:'#6B7280'}},y:{stacked:true,ticks:{callback:v=>fs(v),font:{size:11},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}}}}});}
+
+// MARGIN CHART (FIXED!)
+function renderMargin(){
+  if(CI.mg)CI.mg.destroy();
+  const sorted=[...meds].sort((a,b)=>a.mg-b.mg);
+  CI.mg=new Chart(document.getElementById('chMargin'),{
+    type:'bar',
+    data:{
+      labels:sorted.map(m=>m.n),
+      datasets:[{
+        data:sorted.map(m=>m.mg),
+        backgroundColor:sorted.map(m=>m.mg>=65?'#059669':m.mg>=55?'#0D9488':m.mg>=50?'#D97706':'#DC2626'),
+        borderRadius:5,borderSkipped:false,barPercentage:.65
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8,callbacks:{label:c=>{const med=sorted[c.dataIndex];return med.mg+'% margin | Rev: '+fs(med.rev)+' | Profit: '+fs(med.pf);}}}
+      },
+      scales:{
+        x:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:11,weight:'600'},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},
+        y:{ticks:{font:{size:11,weight:'600'},color:'#374151'},grid:{display:false},border:{display:false}}
+      }
+    },
+    plugins:[{
+      id:'barLabels',
+      afterDatasetsDraw(chart){
+        const{ctx}=chart;
+        chart.data.datasets[0].data.forEach((v,i)=>{
+          const meta=chart.getDatasetMeta(0);const bar=meta.data[i];
+          ctx.save();ctx.font='bold 11px DM Sans';ctx.fillStyle='#374151';ctx.textAlign='left';ctx.textBaseline='middle';
+          ctx.fillText(v+'%',bar.x+6,bar.y);ctx.restore();
+        });
+      }
+    }]
+  });
+}
+
+// PROFIT TREND
+function renderProfitTrend(){if(CI.pt)CI.pt.destroy();const f=gFM();CI.pt=new Chart(document.getElementById('chProfitTrend'),{type:'line',data:{labels:f.map(m=>m.m.substring(0,3)),datasets:[{label:'Profit',data:f.map(m=>m.p),borderColor:'#059669',backgroundColor:'rgba(5,150,105,0.1)',tension:.4,fill:true,pointRadius:6,pointBackgroundColor:'#059669',pointBorderColor:'#fff',pointBorderWidth:3,borderWidth:3},{label:'Sales',data:f.map(m=>m.s),borderColor:'#1E40AF',backgroundColor:'rgba(30,64,175,0.05)',tension:.4,fill:true,pointRadius:6,pointBackgroundColor:'#1E40AF',pointBorderColor:'#fff',pointBorderWidth:3,borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{position:'bottom',labels:{padding:14,usePointStyle:true,pointStyle:'circle',font:{size:11,weight:'700'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8,callbacks:{label:c=>c.dataset.label+': '+fs(c.raw)}}},scales:{y:{ticks:{callback:v=>fs(v),font:{size:11},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},x:{ticks:{font:{size:12,weight:'700'},color:'#6B7280'},grid:{display:false},border:{display:false}}}}});}
+
+// MED TABLE
+function renderMedTbl(){const tb=document.getElementById('tblMedicine');tb.innerHTML='';meds.forEach(m=>{const cls=m.mg>=65?'tag-g':m.mg>=55?'tag-b':m.mg>=50?'tag-y':'tag-r';const rating=m.mg>=65?'★ High Margin':m.mg>=55?'● Good':m.mg>=50?'◐ Medium':'▼ Low';tb.innerHTML+=`<tr><td><strong>${m.n}</strong></td><td>${m.c}</td><td>${nu(m.q)}</td><td>₹${m.pr}</td><td>${m.d}%</td><td>${fm(m.rev)}</td><td>${fm(m.pf)}</td><td><span class="tag ${cls}">${m.mg}%</span></td><td><span class="tag ${cls}">${rating}</span></td></tr>`;});}
+
+// ============ PAGE 2: INVENTORY ============
+function renderInvKpis(){
+  const cr=inv.filter(i=>i.stat==='critical').length;const lo=inv.filter(i=>i.stat==='low').length;const go=inv.filter(i=>i.stat==='good').length;
+  const today=new Date(2026,4,31);const exp90=inv.filter(i=>{const d=new Date(i.exp);const diff=Math.floor((d-today)/(86400000));return diff<=90&&diff>=0;}).length;
+  const totalLost=gFM().reduce((a,b)=>a+b.ls,0);
+  document.getElementById('invKpis').innerHTML=`
+    <div class="kpi c-red"><div class="kpi-icon">🔴</div><div class="kpi-label">Critical Stock</div><div class="kpi-val">${cr}</div><div class="kpi-change dn">ORDER TODAY</div><div class="kpi-sub">Will run out in 1-3 days</div></div>
+    <div class="kpi c-yellow"><div class="kpi-icon">🟡</div><div class="kpi-label">Low Stock</div><div class="kpi-val">${lo}</div><div class="kpi-change dn">Order this week</div><div class="kpi-sub">3-8 days remaining</div></div>
+    <div class="kpi c-green"><div class="kpi-icon">🟢</div><div class="kpi-label">Good Stock</div><div class="kpi-val">${go}</div><div class="kpi-change up">Healthy levels</div><div class="kpi-sub">8+ days remaining</div></div>
+    <div class="kpi c-orange"><div class="kpi-icon">⏰</div><div class="kpi-label">Expiring in 90 Days</div><div class="kpi-val">${exp90}</div><div class="kpi-change dn">Clear urgently</div><div class="kpi-sub">₹ value at risk</div></div>
+    <div class="kpi c-red"><div class="kpi-icon">📉</div><div class="kpi-label">Lost Sales</div><div class="kpi-val">${fs(totalLost)}</div><div class="kpi-change dn">From stock-outs</div><div class="kpi-sub">${gFM().reduce((a,b)=>a+b.so,0)} incidents</div></div>
+    <div class="kpi c-teal"><div class="kpi-icon">💊</div><div class="kpi-label">Total Medicines</div><div class="kpi-val">${inv.length}</div><div class="kpi-change neutral">Tracked</div><div class="kpi-sub">Active inventory</div></div>`;
+}
+
+// EXPIRY TRACKER
+function renderExpiryTrack(){
+  const today=new Date(2026,4,31);
+  const withDays=inv.map(i=>{const d=new Date(i.exp);const diff=Math.floor((d-today)/86400000);return{...i,daysLeft:diff};}).sort((a,b)=>a.daysLeft-b.daysLeft);
+  const el=document.getElementById('expiryTrack');el.innerHTML='';
+  withDays.forEach(i=>{
+    let cls,tagTxt;
+    if(i.daysLeft<=30){cls='exp-danger';tagTxt='URGENT — CLEAR NOW';}
+    else if(i.daysLeft<=60){cls='exp-warn';tagTxt='WARNING — ACT SOON';}
+    else if(i.daysLeft<=90){cls='exp-caution';tagTxt='CAUTION — PLAN AHEAD';}
+    else if(i.daysLeft<=180){cls='exp-ok';tagTxt='MONITOR';}
+    else return;
+    el.innerHTML+=`<div class="expiry-item ${cls}">
+      <div class="exp-days">${i.daysLeft}d</div>
+      <div class="exp-info"><div class="exp-name">${i.n}</div><div class="exp-detail">Stock: ${i.st} units | Expiry: ${new Date(i.exp).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})} | Value: ₹${nu(i.st*Math.round(Math.random()*50+20))}</div></div>
+      <div class="exp-tag">${tagTxt}</div>
+    </div>`;
+  });
+  if(!el.innerHTML) el.innerHTML='<div style="text-align:center;padding:20px;color:var(--gray)">No medicines expiring within 180 days</div>';
+}
+
+// INVENTORY MATRIX
+function renderInvMatrix(){
+  const el=document.getElementById('invMatrix');el.innerHTML='';
+  const sorted=[...inv].sort((a,b)=>{const o={critical:0,low:1,good:2};return o[a.stat]-o[b.stat];});
+  sorted.forEach(i=>{
+    const pct=Math.min((i.st/i.ro)*100,100);
+    const statusTxt={critical:'🔴 CRITICAL',low:'🟡 LOW STOCK',good:'🟢 IN STOCK'}[i.stat];
+    el.innerHTML+=`<div class="inv-cell ${i.stat}">
+      <div class="inv-name">${i.n}</div>
+      <div class="inv-status">${statusTxt}</div>
+      <div class="inv-row"><span>Stock</span><strong>${i.st} units</strong></div>
+      <div class="inv-row"><span>Reorder</span><strong>${i.ro} units</strong></div>
+      <div class="inv-row"><span>Days Left</span><strong>${i.dy} days</strong></div>
+      <div class="inv-row"><span>Expiry</span><strong>${new Date(i.exp).toLocaleDateString('en-IN',{month:'short',year:'numeric'})}</strong></div>
+      <div class="inv-bar"><div class="inv-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  });
+}
+
+// INV DONUT
+function renderInvDonut(){if(CI.id)CI.id.destroy();const cr=inv.filter(i=>i.stat==='critical').length;const lo=inv.filter(i=>i.stat==='low').length;const go=inv.filter(i=>i.stat==='good').length;CI.id=new Chart(document.getElementById('chInvDonut'),{type:'doughnut',data:{labels:['Critical ('+cr+')','Low ('+lo+')','Good ('+go+')'],datasets:[{data:[cr,lo,go],backgroundColor:['#DC2626','#D97706','#059669'],borderWidth:4,borderColor:'#fff',hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{padding:14,usePointStyle:true,pointStyle:'rectRounded',font:{size:12,weight:'700'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8}}},plugins:[{id:'ct',beforeDraw(ch){const{width:w,height:h,ctx:c}=ch;c.save();c.font='bold 26px DM Sans';c.fillStyle='#111827';c.textAlign='center';c.textBaseline='middle';c.fillText(inv.length,w/2,h/2-8);c.font='600 11px DM Sans';c.fillStyle='#6B7280';c.fillText('Medicines',w/2,h/2+12);c.restore();}}]});}
+
+// STOCK BAR (FIXED!)
+function renderStockBar(){
+  if(CI.sb)CI.sb.destroy();
+  const sorted=[...inv].sort((a,b)=>a.dy-b.dy);
+  CI.sb=new Chart(document.getElementById('chStockBar'),{
+    type:'bar',
+    data:{
+      labels:sorted.map(i=>i.n),
+      datasets:[{
+        data:sorted.map(i=>i.dy),
+        backgroundColor:sorted.map(i=>i.stat==='critical'?'#DC2626':i.stat==='low'?'#D97706':'#059669'),
+        borderRadius:5,borderSkipped:false,barPercentage:.6
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8,callbacks:{label:c=>{const it=sorted[c.dataIndex];return it.dy+' days | Stock: '+it.st+' | Reorder: '+it.ro;}}}
+      },
+      scales:{
+        x:{min:0,max:20,ticks:{callback:v=>v+' days',font:{size:11,weight:'600'},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}},
+        y:{ticks:{font:{size:11,weight:'600'},color:'#374151'},grid:{display:false},border:{display:false}}
+      }
+    },
+    plugins:[{
+      id:'barLbl',
+      afterDatasetsDraw(chart){
+        const{ctx}=chart;
+        chart.data.datasets[0].data.forEach((v,i)=>{
+          const meta=chart.getDatasetMeta(0);const bar=meta.data[i];
+          ctx.save();ctx.font='bold 11px DM Sans';ctx.fillStyle='#374151';ctx.textAlign='left';ctx.textBaseline='middle';
+          ctx.fillText(v+' days',bar.x+6,bar.y);ctx.restore();
+        });
+      }
+    }]
+  });
+}
+
+// STOCKOUT TREND
+function renderStockoutTrend(){if(CI.sot)CI.sot.destroy();const f=gFM();CI.sot=new Chart(document.getElementById('chStockoutTrend'),{type:'bar',data:{labels:f.map(m=>m.m.substring(0,3)),datasets:[{label:'Stock-outs',data:f.map(m=>m.so),backgroundColor:f.map(m=>m.so>=45?'#DC2626':m.so>=38?'#D97706':'#059669'),borderRadius:6,borderSkipped:false,barPercentage:.5},{label:'Lost Sales (₹K)',data:f.map(m=>m.ls/1000),backgroundColor:'rgba(30,64,175,0.15)',borderColor:'#1E40AF',borderWidth:2,type:'line',tension:.4,pointRadius:5,pointBackgroundColor:'#1E40AF',pointBorderColor:'#fff',pointBorderWidth:2,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:14,usePointStyle:true,font:{size:11,weight:'600'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:12,cornerRadius:8}},scales:{x:{grid:{display:false},border:{display:false},ticks:{font:{size:12,weight:'700'},color:'#6B7280'}},y:{ticks:{font:{size:11},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false},title:{display:true,text:'Stock-outs',font:{size:11},color:'#9CA3AF'}},y1:{position:'right',ticks:{callback:v=>'₹'+v+'K',font:{size:11},color:'#9CA3AF'},grid:{display:false},border:{display:false},title:{display:true,text:'Lost Sales',font:{size:11},color:'#9CA3AF'}}}}});}
+
+// ============ PAGE 3: CUSTOMERS ============
+function renderCustKpis(){
+  const f=gFM();const tc=f.reduce((a,b)=>a+b.cu,0);const tn=f.reduce((a,b)=>a+b.nc,0);const ar=(f.reduce((a,b)=>a+b.rp,0)/f.length).toFixed(1);
+  const cashPct=(f.reduce((a,b)=>a+b.ca,0)/f.reduce((a,b)=>a+b.s,0)*100).toFixed(1);
+  const digiPct=(f.reduce((a,b)=>a+b.di,0)/f.reduce((a,b)=>a+b.s,0)*100).toFixed(1);
+  document.getElementById('custKpis').innerHTML=`
+    <div class="kpi c-teal"><div class="kpi-icon">👥</div><div class="kpi-label">Total Customers</div><div class="kpi-val">${nu(tc)}</div><div class="kpi-change up">↑ ${nu(tn)} new</div><div class="kpi-sub">${f.length}-month period</div></div>
+    <div class="kpi c-green"><div class="kpi-icon">🔄</div><div class="kpi-label">Repeat Rate</div><div class="kpi-val">${ar}%</div><div class="kpi-change up">↑ Above industry avg (75%)</div><div class="kpi-sub">Excellent loyalty</div></div>
+    <div class="kpi c-blue"><div class="kpi-icon">💳</div><div class="kpi-label">Digital Payments</div><div class="kpi-val">${digiPct}%</div><div class="kpi-change up">↑ Growing</div><div class="kpi-sub">Cash: ${cashPct}%</div></div>
+    <div class="kpi c-teal"><div class="kpi-icon">⏰</div><div class="kpi-label">Peak Hour</div><div class="kpi-val">2-3 PM</div><div class="kpi-change neutral">48 customers/hr</div><div class="kpi-sub">Busiest time slot</div></div>`;
+}
+
+// REPEAT GAUGE
+function renderRepeatGauge(){if(CI.rg)CI.rg.destroy();const f=gFM();const avg=(f.reduce((a,b)=>a+b.rp,0)/f.length).toFixed(1);CI.rg=new Chart(document.getElementById('chRepeatGauge'),{type:'doughnut',data:{labels:['Repeat','New'],datasets:[{data:[avg,100-avg],backgroundColor:['#059669','#E5E7EB'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',rotation:-90,circumference:180,plugins:{legend:{display:false},tooltip:{enabled:false}}},plugins:[{id:'gt',beforeDraw(ch){const{width:w,height:h,ctx:c}=ch;c.save();c.font='bold 34px DM Sans';c.fillStyle='#059669';c.textAlign='center';c.textBaseline='middle';c.fillText(avg+'%',w/2,h/2+16);c.font='600 12px DM Sans';c.fillStyle='#6B7280';c.fillText('Repeat Rate',w/2,h/2+40);c.font='500 10px DM Sans';c.fillStyle='#9CA3AF';c.fillText('Target: 90%',w/2,h/2+56);c.restore();}}]});}
+
+// NEW VS REPEAT
+function renderNewRepeat(){if(CI.nr)CI.nr.destroy();const f=gFM();CI.nr=new Chart(document.getElementById('chNewRepeat'),{type:'bar',data:{labels:f.map(m=>m.m.substring(0,3)),datasets:[{label:'New',data:f.map(m=>m.nc),backgroundColor:'#3B82F6',borderRadius:4,borderSkipped:false},{label:'Repeat',data:f.map(m=>m.cu-m.nc),backgroundColor:'#0D9488',borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true,pointStyle:'rectRounded',font:{size:10,weight:'700'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:10,cornerRadius:8}},scales:{x:{stacked:true,grid:{display:false},border:{display:false},ticks:{font:{size:11,weight:'700'},color:'#6B7280'}},y:{stacked:true,ticks:{font:{size:10},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}}}}});}
+
+// PAYMENT PIE
+function renderPayPie(){if(CI.pp)CI.pp.destroy();const f=gFM();const ca=f.reduce((a,b)=>a+b.ca,0);const di=f.reduce((a,b)=>a+b.di,0);const cr=f.reduce((a,b)=>a+b.cr,0);CI.pp=new Chart(document.getElementById('chPayPie'),{type:'doughnut',data:{labels:['Cash','Digital (UPI/Card)','Credit'],datasets:[{data:[ca,di,cr],backgroundColor:['#6366F1','#0D9488','#D97706'],borderWidth:3,borderColor:'#fff',hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true,pointStyle:'rectRounded',font:{size:10,weight:'700'},color:'#6B7280'}},tooltip:{backgroundColor:'#111827',padding:10,cornerRadius:8,callbacks:{label:c=>{const t=ca+di+cr;return c.label+': '+fs(c.raw)+' ('+(c.raw/t*100).toFixed(1)+'%)';}}}}}}); }
+
+// PEAK HOURS
+function renderPeakHrs(){if(CI.ph)CI.ph.destroy();CI.ph=new Chart(document.getElementById('chPeakHrs'),{type:'bar',data:{labels:peakH.map(p=>p.h),datasets:[{data:peakH.map(p=>p.v),backgroundColor:peakH.map(p=>p.v>=40?'#1E40AF':p.v>=30?'#3B82F6':'#93C5FD'),borderRadius:4,borderSkipped:false,barPercentage:.7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#111827',padding:10,cornerRadius:8,callbacks:{label:c=>c.raw+' customers/hour'}}},scales:{x:{ticks:{font:{size:9,weight:'600'},color:'#9CA3AF',maxRotation:45},grid:{display:false},border:{display:false}},y:{ticks:{font:{size:10},color:'#9CA3AF'},grid:{color:'rgba(0,0,0,0.04)'},border:{display:false}}}}});}
+
+// MONTHLY TABLE
+let sc=-1,sd=1;
+function renderMonthlyTbl(){
+  const f=gFM();const tb=document.getElementById('tblMonthly');tb.innerHTML='';
+  const rows=f.map(m=>[m.m,m.s,m.p,m.b,m.cu,m.rp,m.so,m.wp]);
+  if(sc>=0)rows.sort((a,b)=>(a[sc]>b[sc]?1:-1)*sd);
+  rows.forEach((r,i)=>{
+    const soC=r[6]<=35?'tag-g':r[6]<=45?'tag-y':'tag-r';
+    const wC=r[7]<=0.4?'tag-g':r[7]<=0.55?'tag-y':'tag-r';
+    const tr=i>0?((r[1]-rows[i-1][1])/rows[i-1][1]*100).toFixed(1):0;
+    tb.innerHTML+=`<tr><td><strong>${r[0]}</strong></td><td>${fm(r[1])}</td><td>${fm(r[2])}</td><td>${nu(r[3])}</td><td>${nu(r[4])}</td><td>${r[5]}%</td><td><span class="tag ${soC}">${r[6]}</span></td><td><span class="tag ${wC}">${r[7]}%</span></td><td>${tr>=0?'<span class="up" style="font-weight:700">↑ '+tr+'%</span>':'<span class="dn" style="font-weight:700">↓ '+Math.abs(tr)+'%</span>'}</td></tr>`;
+  });
+}
+function sortTbl(c){if(sc===c)sd*=-1;else{sc=c;sd=1;}renderMonthlyTbl();}
+
+// STAFF TABLE
+function renderStaffTbl(){
+  const tb=document.getElementById('tblStaff');tb.innerHTML='';
+  staff.forEach(s=>{
+    const rc=s.rate>=9?'tag-g':s.rate>=8?'tag-b':'tag-y';
+    tb.innerHTML+=`<tr><td><strong>${s.n}</strong></td><td>${s.role}</td><td>${s.days}</td><td>${fm(s.avgS)}</td><td>${s.avgB}</td><td>₹${s.avgBV}</td><td>${s.str}</td><td><span class="tag ${rc}">${s.rate}/10</span></td></tr>`;
+  });
+}
+
+// ============ REORDER CHECKLIST ============
+let selectedMeds=new Set();
+
+function renderReorderList(){
+  const el=document.getElementById('reorderList');el.innerHTML='';
+  const critical=inv.filter(i=>i.stat==='critical');
+  const low=inv.filter(i=>i.stat==='low');
+  const list=[...critical,...low];
+  list.forEach(i=>{
+    const isCrit=i.stat==='critical';
+    const checked=selectedMeds.has(i.n);
+    const bgColor=isCrit?'#FFF1F1':'#FFFBEB';
+    const borderColor=isCrit?'#FECACA':'#FDE68A';
+    const badgeColor=isCrit?'#DC2626':'#D97706';
+    const badgeBg=isCrit?'#FEE2E2':'#FEF3C7';
+    const badgeTxt=isCrit?'🔴 CRITICAL':'🟡 LOW';
+    el.innerHTML+=`
+      <label style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:10px;border:2px solid ${checked?'var(--blue)':borderColor};background:${checked?'var(--blue-bg)':bgColor};cursor:pointer;transition:all .2s;user-select:none" onclick="toggleMed('${i.n.replace(/'/g,"\\'")}')">
+        <div style="margin-top:2px;width:20px;height:20px;border-radius:5px;border:2px solid ${checked?'var(--blue)':'#CBD5E1'};background:${checked?'var(--blue)':'#fff'};display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s">
+          ${checked?'<svg width="12" height="12" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:700;color:var(--dark);margin-bottom:4px">${i.n}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:10px;font-weight:700;background:${badgeBg};color:${badgeColor};padding:2px 8px;border-radius:20px">${badgeTxt}</span>
+            <span style="font-size:10px;color:var(--gray)">Stock: <strong>${i.st}</strong> units</span>
+            <span style="font-size:10px;color:var(--gray)">Reorder at: <strong>${i.ro}</strong></span>
+          </div>
+          <div style="font-size:10px;color:var(--gray-light);margin-top:3px">~${i.dy} days remaining</div>
+        </div>
+      </label>`;
+  });
+  updateSelectedCount();
+}
+
+function toggleMed(name){
+  if(selectedMeds.has(name))selectedMeds.delete(name);
+  else selectedMeds.add(name);
+  renderReorderList();
+}
+
+function selectAllLow(){
+  inv.filter(i=>i.stat==='critical'||i.stat==='low').forEach(i=>selectedMeds.add(i.n));
+  renderReorderList();
+}
+
+function clearAll(){selectedMeds.clear();renderReorderList();}
+
+function updateSelectedCount(){
+  document.getElementById('selectedCount').textContent=selectedMeds.size+' selected';
+}
+
+function buildOrderMsg(){
+  if(selectedMeds.size===0){alert('Please select at least one medicine first!');return null;}
+  const today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  let msg=`*Vrinda Pharma — Reorder List*\n📅 Date: ${today}\n\n`;
+  [...selectedMeds].forEach((n,i)=>{
+    const item=inv.find(x=>x.n===n);
+    msg+=`${i+1}. *${n}*\n   Stock: ${item.st} | Reorder Qty: ${item.ro} | Status: ${item.stat.toUpperCase()}\n\n`;
+  });
+  msg+=`Total: ${selectedMeds.size} medicines\n_Sent from Vrinda Pharma Dashboard_`;
+  return msg;
+}
+
+function shareWhatsApp(){
+  const msg=buildOrderMsg();if(!msg)return;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+function shareEmail(){
+  const msg=buildOrderMsg();if(!msg)return;
+  const today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const subject=encodeURIComponent(`Vrinda Pharma Reorder List — ${today}`);
+  const body=encodeURIComponent(msg.replace(/\*/g,''));
+  window.open(`mailto:?subject=${subject}&body=${body}`,'_blank');
+}
+
+// INIT
+window.addEventListener('load',()=>{updateAll();document.getElementById('updateTxt').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});});
+</script>
+</body>
+</html>
